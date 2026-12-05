@@ -219,6 +219,8 @@ impl Player {
     pub fn act(&self, action: Action) {
         match action {
             Action::TogglePlay => self.toggle_play(),
+            Action::Play => self.set_playing(true),
+            Action::Pause => self.set_playing(false),
             Action::Jump(seconds) => self.jump(seconds),
             Action::JumpToTenth(tenth) => {
                 let to = u128::from(self.duration.get_untracked()) * u128::from(tenth) / 10;
@@ -363,16 +365,25 @@ mod browser {
 
         /// Play if paused, pause if playing.
         pub fn toggle_play(&self) {
+            if let Some(video) = self.element() {
+                self.set_playing(video.paused() || video.ended());
+            }
+        }
+
+        /// Play from where the video stands (from the start once it ended), or pause, as
+        /// `playing` says; a video already doing so is left alone.
+        pub fn set_playing(&self, playing: bool) {
             let Some(video) = self.element() else {
                 return;
             };
-            if video.paused() || video.ended() {
+            let stopped = video.paused() || video.ended();
+            if playing && stopped {
                 if video.ended() {
                     video.set_current_time(0.0);
                 }
                 self.play(&video);
                 self.flash(Notice::Play);
-            } else {
+            } else if !playing && !stopped {
                 let _ = video.pause();
                 self.flash(Notice::Pause);
             }
@@ -498,6 +509,8 @@ mod browser {
 impl Player {
     /// Play if paused, pause if playing; nothing on the server.
     pub fn toggle_play(&self) {}
+    /// Play or pause; nothing on the server.
+    pub fn set_playing(&self, _playing: bool) {}
     /// Move the playhead; nothing on the server.
     pub fn seek(&self, _nanos: u64) {}
     /// Set the volume; nothing on the server.

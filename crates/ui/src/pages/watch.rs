@@ -1,6 +1,6 @@
 //! The watch page: the video, its title, channel, actions and description, and what to watch
 //! next beside it (below it on narrow screens). In theatre mode the video spans the page's width
-//! and the rest moves under it, as on youtube.com.
+//! and the rest moves under it, as on youtube.com; the TV layout starts in it.
 
 use leptos::prelude::*;
 use leptos_meta::Title;
@@ -18,6 +18,7 @@ use crate::components::comments::CommentSection;
 use crate::components::video_actions::OwnerRow;
 use crate::lang::{Language, RenderTime, compact_count, tr};
 use crate::pages::not_found::Trouble;
+use crate::tv::Tv;
 
 /// The video the address names, `/watch?v=…`.
 fn chosen() -> Memo<Option<VideoId>> {
@@ -49,7 +50,8 @@ pub fn Watch() -> impl IntoView {
             }
         },
     );
-    let theatre = RwSignal::new(false);
+    // The TV layout shows the video across the whole screen.
+    let theatre = RwSignal::new(Tv::current());
     view! {
         <div class="watch" class:theatre=move || theatre.get()>
             <Suspense fallback=|| view! { <div class="stage"><div class="player"></div></div> }>

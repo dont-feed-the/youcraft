@@ -22,9 +22,11 @@ pub mod icons;
 pub mod lang;
 pub mod notice;
 pub mod pages;
+pub mod remote;
 pub mod shell;
 #[cfg(feature = "hydrate")]
 pub mod transfer;
+pub mod tv;
 
 pub use app::App;
 pub use shell::shell;
@@ -35,10 +37,17 @@ pub use shell::shell;
 pub fn hydrate() {
     console_error_panic_hook::set_once();
     let (language, time, theme) = lang::from_page();
+    let tv = tv::Tv(
+        web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.document_element())
+            .is_some_and(|root| root.has_attribute(tv::ATTRIBUTE)),
+    );
     leptos::mount::hydrate_body(move || {
         leptos::prelude::provide_context(language);
         leptos::prelude::provide_context(time);
         leptos::prelude::provide_context(theme);
+        leptos::prelude::provide_context(tv);
         leptos::prelude::view! { <App/> }
     });
 }

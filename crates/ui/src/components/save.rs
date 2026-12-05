@@ -43,7 +43,11 @@ pub fn SaveDialog(video: VideoId, open: RwSignal<bool>) -> impl IntoView {
     });
     let close = move |_| open.set(false);
     let escape = move |event: leptos::ev::KeyboardEvent| {
-        if event.key() == "Escape" {
+        if youcraft_player::keys::dismisses(youcraft_player::keys::name(
+            &event.key(),
+            event.key_code(),
+        )) {
+            event.prevent_default();
             open.set(false);
         }
     };

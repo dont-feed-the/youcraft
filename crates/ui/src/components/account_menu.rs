@@ -102,7 +102,11 @@ fn Menu(me: Option<Me>, open: RwSignal<Option<Panel>>) -> impl IntoView {
     let me = StoredValue::new(me);
     let close = move |_| open.set(None);
     let escape = move |event: leptos::ev::KeyboardEvent| {
-        if event.key() == "Escape" {
+        if youcraft_player::keys::dismisses(youcraft_player::keys::name(
+            &event.key(),
+            event.key_code(),
+        )) {
+            event.prevent_default();
             open.set(None);
         }
     };

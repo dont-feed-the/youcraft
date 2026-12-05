@@ -51,6 +51,11 @@ pub const STUDIO_CHANNEL: &str = "c";
 pub const ADMIN: &str = "/admin";
 /// The page that uploads a video.
 pub const UPLOAD: &str = "/upload";
+/// Where a browser enters the TV layout, driven by a remote control, and goes home;
+/// `?`[`TV_LEAVE`] leaves it.
+pub const TV: &str = "/tv";
+/// The query that has [`TV`] leave the TV layout.
+pub const TV_LEAVE: &str = "leave";
 
 /// The page `page` of the studio (or the upload page), about `channel`.
 pub fn in_studio(page: &str, channel: ChannelId) -> String {

@@ -12,6 +12,8 @@ use axum::http::header::{COOKIE, HeaderValue};
 pub const SESSION: &str = "__Host-session";
 /// The secret of a sign-in under way, whose hash is the nonce Google must echo.
 pub const SIGN_IN: &str = "__Host-signin";
+/// Whether the browser shows the TV layout, `1`; see [`crate::tv`].
+pub const TV: &str = "__Host-tv";
 /// How long a session lasts, in seconds: 180 days.
 pub const SESSION_AGE: i64 = 180 * 86_400;
 /// How long a sign-in may take, in seconds.

@@ -1,6 +1,7 @@
-//! The HTML document around every page: language, direction and theme, the stylesheet, what the
-//! browser hydrates with (catalog, render time, theme, languages), the hydration scripts under a
-//! per-request nonce, and the content security policy that admits nothing from anywhere else.
+//! The HTML document around every page: language, direction, theme and the TV layout, the
+//! stylesheet, what the browser hydrates with (catalog, render time, theme, languages), the
+//! hydration scripts under a per-request nonce, and the content security policy that admits
+//! nothing from anywhere else.
 
 use leptos::prelude::*;
 use leptos_meta::MetaTags;
@@ -8,12 +9,14 @@ use youcraft_api::commands::account::Theme;
 
 use crate::app::App;
 use crate::lang::{CARRIER, Language, RenderTime, carried, theme};
+use crate::tv::Tv;
 
 /// The document for one request; the server provides the [`Language`] and a nonce first.
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     let language = use_context::<Language>().unwrap_or(Language(youcraft_i18n::Lang::EN));
     let time = use_context::<RenderTime>().unwrap_or(RenderTime(0));
     let theme = theme();
+    let tv = Tv::current();
     let drawn = (theme != Theme::Device).then_some(theme.as_str());
     let code = youcraft_i18n::code(language.0);
     let dir = if youcraft_i18n::rtl(language.0) {
@@ -25,7 +28,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
     send_security_policy();
     view! {
         <!DOCTYPE html>
-        <html lang=code dir=dir data-theme=drawn>
+        <html lang=code dir=dir data-theme=drawn data-tv=tv.then_some("")>
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>

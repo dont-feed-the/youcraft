@@ -1,0 +1,11 @@
+/* The TV layout (html[data-tv]): a screen across the room, driven by a remote's arrows. The focus
+   is drawn large, round a whole card; the masthead scrolls away with the page, and the watch page
+   opens in theatre mode with the video filling the screen. */
+[data-tv] { --theatre-height: 100vh; }
+
+[data-tv] :focus { outline: var(--tv-focus-width) solid var(--focus); outline-offset: var(--tv-focus-offset); }
+[data-tv] [data-stop] :focus, [data-tv] .player:focus { outline: none; }
+[data-tv] [data-stop]:not(.player):focus-within { outline: var(--tv-focus-width) solid var(--focus); outline-offset: var(--tv-focus-offset); border-radius: var(--radius-card); }
+
+[data-tv] .masthead { position: static; }
+[data-tv] .watch.theatre { padding-block-start: 0; }

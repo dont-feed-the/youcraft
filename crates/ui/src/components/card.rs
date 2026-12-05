@@ -30,7 +30,7 @@ pub fn GridCard(card: VideoCard) -> impl IntoView {
     let watch = routes::watch(card.id);
     let channel = routes::channel(&card.channel.handle);
     view! {
-        <article class="card">
+        <article class="card" data-stop="">
             <VideoThumbnail card=card.clone() width=336 sizes="(max-width: 600px) 100vw, 360px"/>
             <div class="details">
                 <a class="avatar" href=channel.clone() aria-hidden="true" tabindex="-1"><Face channel=card.channel.clone() size=Size::Regular/></a>
@@ -49,7 +49,7 @@ pub fn GridCard(card: VideoCard) -> impl IntoView {
 pub fn CompactCard(card: VideoCard) -> impl IntoView {
     let watch = routes::watch(card.id);
     view! {
-        <article class="compact-card">
+        <article class="compact-card" data-stop="">
             <VideoThumbnail card=card.clone() width=168 sizes="168px"/>
             <div class="meta">
                 <h3 class="title" dir="auto"><a href=watch>{card.title.clone()}</a></h3>
@@ -67,7 +67,7 @@ pub fn RowCard(card: VideoCard, #[prop(optional)] children: Option<Children>) ->
     let watch = routes::watch(card.id);
     let channel = routes::channel(&card.channel.handle);
     view! {
-        <article class="row-card">
+        <article class="row-card" data-stop="">
             <VideoThumbnail card=card.clone() width=336 sizes="(max-width: 656px) 160px, 360px"/>
             <div class="meta">
                 <h3 class="title" dir="auto"><a href=watch>{card.title.clone()}</a></h3>
@@ -87,7 +87,7 @@ pub fn PlaylistGridCard(card: PlaylistCard) -> impl IntoView {
     let videos = compact_count(card.videos, "{n} video", "{n} videos");
     let name = list_name(&card);
     view! {
-        <article class="card playlist-card">
+        <article class="card playlist-card" data-stop="">
             <a class="thumbnail stacked" href=page.clone() tabindex="-1" aria-hidden="true">
                 {card.poster_at(336).map(|poster| view! {
                     <img src=poster alt="" loading="lazy" decoding="async"/>

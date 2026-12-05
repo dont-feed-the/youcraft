@@ -2,8 +2,8 @@
 //! `/mcp`, the browser bundle, media and downloads, the bytes of uploads, and `/health`.
 //!
 //! Each page is rendered with its request's context: the caller, the language (theirs if they
-//! chose one, else their browser's) and theme, the render time, a fresh nonce for the scripts,
-//! and the site bound to that caller for the commands the page runs while rendering.
+//! chose one, else their browser's), theme and TV layout, the render time, a fresh nonce for the
+//! scripts, and the site bound to that caller for the commands the page runs while rendering.
 
 use std::sync::{Arc, LazyLock};
 
@@ -20,12 +20,14 @@ use youcraft_api::commands::account::Preferences;
 use youcraft_api::commands::profile::PHOTO_BYTES;
 use youcraft_api::{ApiError, Dispatch, Rule, routes};
 use youcraft_ui::lang::{Language, RenderTime};
+use youcraft_ui::tv::Tv;
 
 use crate::config::Config;
 use crate::dispatch::{self, RequestDispatch};
 use crate::listen::{Listener, listen, stopped};
 use crate::signin;
 use crate::site::{Caller, Credential, Site, now};
+use crate::tv;
 use crate::visitor::{self, Visitor};
 
 /// The most bytes a command's input has: a photo in base64, the largest input, and room for the
@@ -118,6 +120,7 @@ fn router(site: Arc<Site>, config: &Config) -> Router {
             routes::MCP,
             post(mcp).layer(DefaultBodyLimit::max(COMMAND_BYTES)),
         )
+        .route(routes::TV, get(tv::enter))
         .route("/media/{video}/{*file}", get(media))
         .route("/download/{video}/{file}", get(download))
         .route("/photos/{channel}/{version}/{file}", get(photo))
@@ -164,6 +167,9 @@ fn provide_request_context(site: &Arc<Site>) {
         accept,
     )));
     provide_context(preferences.theme);
+    provide_context(Tv(parts
+        .as_ref()
+        .is_some_and(|parts| tv::chosen(&parts.headers))));
     provide_context(RenderTime(now()));
     leptos::nonce::provide_nonce();
     let dispatch: Arc<dyn Dispatch> = Arc::new(RequestDispatch {

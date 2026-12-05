@@ -2,6 +2,19 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.4
+
+### Added
+
+- A TV layout, entered at `/tv` as on YouTube and kept by the browser until `/tv?leave`, for a
+  screen across the room driven by a remote control. The arrows move a large focus from video to
+  video, to the nearest one their way; OK opens it, and the video then fills the screen, with
+  Left and Right jumping five seconds and Down reaching what lies under it. Back closes a menu,
+  goes back to the video one came from, and leaves the app from the home page. Samsung TVs'
+  remotes are understood, whose Back and media keys have codes of their own.
+- The media keys of keyboards and remotes drive the player everywhere: play and pause, play,
+  pause, stop, rewind and fast-forward ten seconds.
+
 ## 0.4.3
 
 ### Added

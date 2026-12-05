@@ -36,6 +36,7 @@ mod signin;
 mod site;
 mod storage;
 mod transcode;
+mod tv;
 mod uploads;
 mod visitor;
 

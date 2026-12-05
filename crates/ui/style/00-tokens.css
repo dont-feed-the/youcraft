@@ -26,6 +26,8 @@
   --scrim: rgba(0, 0, 0, 0);
   --danger: #c5221f;
   --theatre-height: min(56.25vw, calc(100vh - 169px));
+  --tv-focus-width: 4px;
+  --tv-focus-offset: 4px;
   --panel-start: #8f5400;
   --panel-end: #0f0f0f;
 

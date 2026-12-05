@@ -31,6 +31,7 @@ use crate::pages::studio::Studio;
 use crate::pages::subscriptions::Subscriptions;
 use crate::pages::upload::UploadPage;
 use crate::pages::watch::Watch;
+use crate::remote::Remote;
 
 /// The title of a page named `name`, as the browser's tab shows it.
 pub fn titled(name: &str) -> String {
@@ -78,8 +79,8 @@ pub fn App() -> impl IntoView {
 }
 
 /// The site around a page: the masthead, the guide, open as `guide` says, who is signed in,
-/// which only the site asks (the embedded player renders without waiting on it), and the live
-/// region where the notes of what people do appear.
+/// which only the site asks (the embedded player renders without waiting on it), the live
+/// region where the notes of what people do appear, and in the TV layout, the remote.
 #[component]
 fn Site(guide: GuideOpen, children: Children) -> impl IntoView {
     SignedIn::provide();
@@ -89,6 +90,7 @@ fn Site(guide: GuideOpen, children: Children) -> impl IntoView {
             <Masthead/>
             {children()}
             <NoticeRegion notices/>
+            <Remote/>
         </div>
     }
 }

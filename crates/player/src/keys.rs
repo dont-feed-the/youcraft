@@ -4,12 +4,20 @@
 //! points of volume, `0`–`9` jump to a tenth of the video, Home and End to its ends, `<` and `>`
 //! change the speed, `,` and `.` step a frame while paused, `m` mutes, `f` fills the screen and
 //! `t` toggles theatre mode. Time runs left to right in every language, so the arrows do too.
+//!
+//! The media keys of keyboards and remote controls play, pause and jump ten seconds. A Samsung
+//! TV names neither those of its remote nor its Back key, and gives them codes of its own, which
+//! [`name`] turns into the standard names first.
 
 /// What a key asks of the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     /// Play if paused, pause if playing.
     TogglePlay,
+    /// Play.
+    Play,
+    /// Pause.
+    Pause,
     /// Move the playhead by this many seconds.
     Jump(i32),
     /// Move the playhead to this many tenths of the video.
@@ -32,6 +40,30 @@ pub enum Action {
     Frame(i32),
 }
 
+/// The standard name (a `KeyboardEvent.key`) of the key named `key` whose code
+/// (`KeyboardEvent.keyCode`) is `code`: `key` itself, but for the keys of a Samsung TV's remote
+/// that carry a code of their own.
+pub fn name(key: &str, code: u32) -> &str {
+    match code {
+        10009 => "BrowserBack",
+        10252 => "MediaPlayPause",
+        415 => "MediaPlay",
+        19 => "MediaPause",
+        413 => "MediaStop",
+        412 => "MediaRewind",
+        417 => "MediaFastForward",
+        10232 => "MediaTrackPrevious",
+        10233 => "MediaTrackNext",
+        _ => key,
+    }
+}
+
+/// Whether the key named `key` asks to close what is open, or else to go back: Escape, or a
+/// remote's Back.
+pub fn dismisses(key: &str) -> bool {
+    matches!(key, "Escape" | "BrowserBack")
+}
+
 /// The action of the key `key` (a `KeyboardEvent.key`), pressed with Control, Alt or Meta held
 /// or not; `None` leaves the key to the page.
 pub fn action(key: &str, modified: bool) -> Option<Action> {
@@ -39,7 +71,11 @@ pub fn action(key: &str, modified: bool) -> Option<Action> {
         return None;
     }
     let action = match key {
-        " " | "k" | "K" => Action::TogglePlay,
+        " " | "k" | "K" | "MediaPlayPause" => Action::TogglePlay,
+        "MediaPlay" => Action::Play,
+        "MediaPause" | "MediaStop" => Action::Pause,
+        "MediaRewind" => Action::Jump(-10),
+        "MediaFastForward" => Action::Jump(10),
         "j" | "J" => Action::Jump(-10),
         "l" | "L" => Action::Jump(10),
         "ArrowLeft" => Action::Jump(-5),
@@ -83,6 +119,30 @@ mod tests {
         assert_eq!(action(">", false), Some(Action::Speed(1)));
         assert_eq!(action(",", false), Some(Action::Frame(-1)));
         assert_eq!(action("t", false), Some(Action::ToggleTheatre));
+    }
+
+    #[test]
+    fn media_keys_play_pause_and_jump() {
+        assert_eq!(action("MediaPlayPause", false), Some(Action::TogglePlay));
+        assert_eq!(action("MediaPlay", false), Some(Action::Play));
+        assert_eq!(action("MediaPause", false), Some(Action::Pause));
+        assert_eq!(action("MediaStop", false), Some(Action::Pause));
+        assert_eq!(action("MediaRewind", false), Some(Action::Jump(-10)));
+        assert_eq!(action("MediaFastForward", false), Some(Action::Jump(10)));
+    }
+
+    #[test]
+    fn a_samsung_remote_is_named_by_its_codes() {
+        assert_eq!(name("Unidentified", 10252), "MediaPlayPause");
+        assert_eq!(name("XF86Back", 10009), "BrowserBack");
+        assert_eq!(name("MediaPlay", 415), "MediaPlay");
+        assert_eq!(name("Unidentified", 412), "MediaRewind");
+        assert_eq!(name("Pause", 19), "MediaPause");
+        assert_eq!(name("ArrowLeft", 37), "ArrowLeft");
+        assert_eq!(name("Enter", 13), "Enter");
+        assert_eq!(name("k", 75), "k");
+        assert!(dismisses(name("XF86Back", 10009)) && dismisses("Escape"));
+        assert!(!dismisses("Backspace"));
     }
 
     #[test]

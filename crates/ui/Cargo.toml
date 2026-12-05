@@ -51,6 +51,7 @@ serde_json.workspace = true
 wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = [
+  "AddEventListenerOptions",
   "Blob",
   "Clipboard",
   "Document",
@@ -59,18 +60,25 @@ web-sys = { workspace = true, optional = true, features = [
   "Event",
   "EventTarget",
   "File",
+  "FocusOptions",
   "FileList",
   "Headers",
+  "History",
   "HtmlDocument",
   "HtmlElement",
   "HtmlInputElement",
+  "HtmlTextAreaElement",
+  "KeyboardEvent",
   "Location",
   "Navigator",
+  "NodeList",
   "PointerEvent",
   "Request",
   "RequestCredentials",
   "RequestInit",
   "Response",
+  "ScrollIntoViewOptions",
+  "ScrollLogicalPosition",
   "Window",
 ] }
 youcraft-api.workspace = true

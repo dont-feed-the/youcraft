@@ -81,6 +81,8 @@ pub fn VideoPlayer(
         <div
             class="player"
             node_ref=player.root
+            tabindex="0"
+            data-stop="keeps-left-right"
             dir="ltr"
             class:active=move || player.active.get() || !player.playing.get()
             class:unstarted=move || !player.started.get()
@@ -266,15 +268,28 @@ fn start(player: Player, video: VideoId, storyboard: RwSignal<Option<Storyboard>
             return;
         }
         let key = event.key();
-        if matches!(tag.as_str(), "BUTTON" | "A") && matches!(key.as_str(), " " | "Enter") {
+        let key = crate::keys::name(&key, event.key_code());
+        if matches!(tag.as_str(), "BUTTON" | "A") && matches!(key, " " | "Enter") {
             return;
         }
-        if key == "Escape" && player.menu.get_untracked().is_some() {
+        // Enter on the player itself, as a remote's OK, plays and pauses.
+        let node: Option<&web_sys::Node> = target.as_ref().map(AsRef::as_ref);
+        let on_player = player
+            .root
+            .get_untracked()
+            .is_some_and(|root| root.is_same_node(node));
+        if key == "Enter" && on_player {
+            event.prevent_default();
+            player.act(crate::keys::Action::TogglePlay);
+            return;
+        }
+        if crate::keys::dismisses(key) && player.menu.get_untracked().is_some() {
+            event.prevent_default();
             player.menu.set(None);
             return;
         }
         let modified = event.ctrl_key() || event.alt_key() || event.meta_key();
-        if let Some(action) = crate::keys::action(&key, modified) {
+        if let Some(action) = crate::keys::action(key, modified) {
             event.prevent_default();
             player.act(action);
         }
