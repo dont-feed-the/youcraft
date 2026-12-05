@@ -128,10 +128,24 @@ pub fn media(video: VideoId) -> String {
 pub mod media_files {
     /// The HLS playlist that lists the renditions.
     pub const RENDITIONS: &str = "master.m3u8";
+    /// The CMAF file of the sound, which every rendition shares.
+    pub const AUDIO: &str = "audio.mp4";
+    /// The HLS media playlist of [`AUDIO`].
+    pub const AUDIO_PLAYLIST: &str = "audio.m3u8";
     /// What the storyboard is: a [`crate::records::Storyboard`] as JSON.
     pub const STORYBOARD: &str = "storyboard.json";
     /// The frames a thumbnail shows as a mouse skims it, laid out as [`crate::skim`] says.
     pub const SKIM: &str = "skim.jpg";
+
+    /// The CMAF file of the picture of the rendition of `lines` lines, as "720p" counts them.
+    pub fn rendition(lines: u32) -> String {
+        format!("{lines}p.mp4")
+    }
+
+    /// The HLS media playlist of [`rendition`].
+    pub fn rendition_playlist(lines: u32) -> String {
+        format!("{lines}p.m3u8")
+    }
 
     /// The thumbnail `width` pixels wide, made of a frame of the video.
     pub fn thumbnail(width: u32) -> String {
@@ -190,6 +204,22 @@ pub fn storyboard_sheet(video: VideoId, index: u32) -> String {
 /// The skim sheet of `video`: the frames its thumbnail shows as a mouse moves across it.
 pub fn skim(video: VideoId) -> String {
     format!("{}/{}", media(video), media_files::SKIM)
+}
+
+/// Where videos are downloaded from: [`download`] adds the video and the rendition.
+pub const DOWNLOADS: &str = "/download";
+
+/// Where the rendition of `lines` lines of `video` is downloaded, picture and sound in one MP4.
+pub fn download(video: VideoId, lines: u32) -> String {
+    format!("{DOWNLOADS}/{video}/{lines}p.mp4")
+}
+
+/// The lines of the rendition that `file`, the last segment of a [`download`] address, names.
+pub fn download_lines(file: &str) -> Option<u32> {
+    let lines = file.strip_suffix("p.mp4")?;
+    // only the digits `download` writes: no sign, no leading zero
+    let canonical = !lines.starts_with('0') && lines.bytes().all(|b| b.is_ascii_digit());
+    canonical.then(|| lines.parse().ok()).flatten()
 }
 
 /// Where the bytes of an upload in progress are sent, `PATCH` at an offset, and its offset
@@ -258,6 +288,7 @@ mod tests {
             "/studio/permissions?c=AAAAAAAAAAA"
         );
         assert_eq!(sign_in("/watch?v=x"), "/signin?next=%2Fwatch%3Fv%3Dx");
+        assert_eq!(download(video, 720), "/download/AAAAAAAAAAA/720p.mp4");
         assert_eq!(
             thumbnail(video, None, 336),
             "/media/AAAAAAAAAAA/thumbnail/336.jpg"
@@ -289,6 +320,26 @@ mod tests {
             "/a\nb",
         ] {
             assert_eq!(local_path(elsewhere), HOME, "{elsewhere:?}");
+        }
+    }
+
+    #[test]
+    fn a_download_address_names_its_rendition_one_way() {
+        let file = |lines| {
+            download(VideoId::from_bits(0), lines)
+                .rsplit('/')
+                .next()
+                .map(str::to_owned)
+        };
+        assert_eq!(download_lines(&file(1080).unwrap()), Some(1080));
+        for other in [
+            "0720p.mp4",
+            "+720p.mp4",
+            "720p.m3u8",
+            "p.mp4",
+            "99999999999p.mp4",
+        ] {
+            assert_eq!(download_lines(other), None, "{other}");
         }
     }
 

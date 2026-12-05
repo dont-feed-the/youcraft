@@ -19,6 +19,7 @@ mod config;
 mod cookies;
 mod demo;
 mod dispatch;
+mod download;
 mod google;
 mod handlers;
 mod http;

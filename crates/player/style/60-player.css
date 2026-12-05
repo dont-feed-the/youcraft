@@ -70,9 +70,10 @@
 .player-message { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-6); background: var(--player-bg); text-align: center; }
 
 .player-menu { position: absolute; z-index: 1; inset-block-end: calc(var(--player-chrome-height) + var(--space-6)); inset-inline-end: var(--space-3); display: grid; min-inline-size: var(--player-menu-width); max-block-size: calc(100% - var(--player-chrome-height) - var(--space-10)); overflow-y: auto; padding-block: var(--space-2); border-radius: var(--radius-card); background: var(--player-menu); }
-.menu-row { display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; min-block-size: var(--player-control); padding-inline: var(--space-4); border: 0; background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.menu-row { display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; min-block-size: var(--player-control); padding-inline: var(--space-4); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .menu-row:hover { background: var(--player-pill-hover); }
-.menu-value { margin-inline-start: auto; opacity: 0.8; }
+.menu-label { flex: 1; }
+.menu-value { opacity: 0.8; }
 .menu-title { margin-block-end: var(--space-2); border-block-end: var(--player-rule-width) solid var(--player-rule); font-weight: 500; }
 .menu-check { display: inline-grid; inline-size: var(--icon); }
 

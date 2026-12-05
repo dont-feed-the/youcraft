@@ -64,6 +64,15 @@ pub enum Audience {
     Managers,
 }
 
+/// What serving a video's files needs to know of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Served {
+    /// Who may see it.
+    pub audience: Audience,
+    /// Its title, which names a downloaded file.
+    pub title: String,
+}
+
 /// A video already made into renditions, as a demo or a test inserts it.
 pub struct NewVideo<'a> {
     /// Its identifier.
@@ -157,25 +166,26 @@ impl Store {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Who may see `video`, if `reader` may.
-    pub fn audience(&self, video: VideoId, reader: Reader) -> Result<Option<Audience>, StoreError> {
-        let everyone: Option<bool> = self
+    /// Who may see `video` and its title, if `reader` may see it.
+    pub fn served(&self, video: VideoId, reader: Reader) -> Result<Option<Served>, StoreError> {
+        let seen: Option<(bool, String)> = self
             .connection()
             .query_row(
                 &format!(
-                    "SELECT {} FROM videos v WHERE v.id = :video AND {VISIBLE}",
+                    "SELECT {}, v.title FROM videos v WHERE v.id = :video AND {VISIBLE}",
                     seen_by_everyone!()
                 ),
                 named_params! {":video": video.to_i64(), ":reader": reader.id(), ":admin": reader.admin},
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?;
-        Ok(everyone.map(|everyone| {
-            if everyone {
+        Ok(seen.map(|(everyone, title)| Served {
+            audience: if everyone {
                 Audience::Everyone
             } else {
                 Audience::Managers
-            }
+            },
+            title,
         }))
     }
 
@@ -254,17 +264,22 @@ mod tests {
         let seen = |video, reader| store.video_page(video, reader).unwrap().is_some();
         for video in [PUBLIC, UNLISTED] {
             assert!(seen(video, Reader::ANYONE) && seen(video, bob()));
-            assert_eq!(
-                store.audience(video, Reader::ANYONE).unwrap(),
-                Some(Audience::Everyone)
-            );
+            let served = store.served(video, Reader::ANYONE).unwrap().unwrap();
+            assert_eq!(served.audience, Audience::Everyone);
         }
         assert!(!seen(PRIVATE, Reader::ANYONE) && !seen(PRIVATE, bob()));
         assert!(seen(PRIVATE, ada()) && seen(PRIVATE, ADMIN));
-        assert_eq!(store.audience(PRIVATE, bob()).unwrap(), None);
+        assert_eq!(store.served(PRIVATE, bob()).unwrap(), None);
+        let served = store.served(PRIVATE, ADMIN).unwrap().unwrap();
+        assert_eq!(served.audience, Audience::Managers);
         assert_eq!(
-            store.audience(PRIVATE, ADMIN).unwrap(),
-            Some(Audience::Managers)
+            served.title,
+            store
+                .video_page(PRIVATE, ADMIN)
+                .unwrap()
+                .unwrap()
+                .card
+                .title
         );
         let page = store.video_page(PRIVATE, ada()).unwrap().unwrap();
         assert!(page.owned && page.playable && page.comments_enabled);
@@ -290,9 +305,7 @@ mod tests {
         assert!(!seen(uploading, Reader::ANYONE), "public, but not ready");
         let page = store.video_page(uploading, ada()).unwrap().unwrap();
         assert!(page.owned && !page.playable);
-        assert_eq!(
-            store.audience(uploading, ada()).unwrap(),
-            Some(Audience::Managers)
-        );
+        let served = store.served(uploading, ada()).unwrap().unwrap();
+        assert_eq!(served.audience, Audience::Managers);
     }
 }

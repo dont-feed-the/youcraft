@@ -3,13 +3,14 @@
 //!
 //! [`transcode`] reads any file FilmCraft opens (MP4, MOV, Matroska, WebM, MXF, AVI, MPEG-TS…;
 //! H.264, HEVC, VP8, VP9, AV1, ProRes…) and writes a video's media directory: the files named
-//! by `youcraft_api::routes::media_files` and the track files they refer to. The server runs it
-//! in a child process with resource limits, so a file that breaks a decoder breaks nothing else.
-//! [`photo`] makes a channel's photo the same way. [`synthetic`] makes videos with known frames
-//! and tones for the demo and the tests.
+//! by `youcraft_api::routes::media_files`. The server runs it in a child process with resource
+//! limits, so a file that breaks a decoder breaks nothing else. [`photo`] makes a channel's photo
+//! the same way. [`synthetic`] makes videos with known frames and tones for the demo and the
+//! tests. [`download`] lays a rendition and its sound out as one MP4 file to download.
 
 pub mod audio;
 pub mod cmaf;
+pub mod download;
 pub mod hls;
 pub mod ladder;
 pub mod picture;
@@ -121,19 +122,6 @@ pub struct Plan {
     pub audio: bool,
 }
 
-/// The file of the rendition named `label`.
-pub fn video_file(label: u32) -> String {
-    format!("{label}p.mp4")
-}
-
-/// The media playlist of the rendition named `label`.
-pub fn video_playlist(label: u32) -> String {
-    format!("{label}p.m3u8")
-}
-
-const AUDIO_FILE: &str = "audio.mp4";
-const AUDIO_PLAYLIST: &str = "audio.m3u8";
-
 /// Open the media file at `path`.
 pub fn open(path: &Path) -> Result<SharedSource, Error> {
     let reader: SharedReader = Arc::new(FileReader::open(path).map_err(|e| Error::io(path, &e))?);
@@ -228,7 +216,11 @@ pub fn transcode(
         let samples =
             u128::from(ticks) * u128::from(audio::SAMPLE_RATE) / u128::from(timing.timescale.get());
         let samples = u64::try_from(samples).unwrap_or(0);
-        Some(audio::audio(source, samples, &output.join(AUDIO_FILE))?)
+        Some(audio::audio(
+            source,
+            samples,
+            &output.join(media_files::AUDIO),
+        )?)
     } else {
         None
     };
@@ -241,13 +233,16 @@ pub fn transcode(
         std::fs::write(&path, bytes).map_err(|e| Error::io(&path, &e))
     };
     if let Some(sound) = &sound {
-        write(AUDIO_PLAYLIST, hls::media(sound, AUDIO_FILE).as_bytes())?;
+        write(
+            media_files::AUDIO_PLAYLIST,
+            hls::media(sound, media_files::AUDIO).as_bytes(),
+        )?;
     }
     let mut renditions = Vec::new();
     for (rung, made) in plan.rungs.iter().zip(&encoded) {
         write(
-            &video_playlist(rung.label),
-            hls::media(&made.track, &video_file(rung.label)).as_bytes(),
+            &media_files::rendition_playlist(rung.label),
+            hls::media(&made.track, &media_files::rendition(rung.label)).as_bytes(),
         )?;
         let stream = hls::stream(
             &made.track,
@@ -268,7 +263,7 @@ pub fn transcode(
         hls::master(
             &renditions,
             (timing.timescale, timing.frame),
-            sound.is_some().then_some(AUDIO_PLAYLIST),
+            sound.is_some().then_some(media_files::AUDIO_PLAYLIST),
         )
         .as_bytes(),
     )?;

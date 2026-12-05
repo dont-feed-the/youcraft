@@ -2,6 +2,15 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.3
+
+### Added
+
+- The player's settings menu downloads the video: Download lists its qualities, and each saves
+  one MP4 file, picture and sound together, named after the video's title. The server lays the
+  file out from the renditions it already keeps, so it stores nothing more, and serves it by
+  byte range, so an interrupted download resumes. Whoever may watch a video may download it.
+
 ## 0.4.2
 
 ### Added

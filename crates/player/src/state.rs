@@ -64,6 +64,8 @@ pub enum Menu {
     Speed,
     /// The renditions.
     Quality,
+    /// The renditions, to download.
+    Download,
 }
 
 /// What the player flashes over the picture after an action.

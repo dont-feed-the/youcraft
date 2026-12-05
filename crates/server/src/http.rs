@@ -1,5 +1,5 @@
 //! The HTTP side: pages rendered by the server, commands at `/api/v1/<id>` and as MCP tools at
-//! `/mcp`, the browser bundle, media, the bytes of uploads, and `/health`.
+//! `/mcp`, the browser bundle, media and downloads, the bytes of uploads, and `/health`.
 //!
 //! Each page is rendered with its request's context: the caller, the language (theirs if they
 //! chose one, else their browser's) and theme, the render time, a fresh nonce for the scripts,
@@ -119,6 +119,7 @@ fn router(site: Arc<Site>, config: &Config) -> Router {
             post(mcp).layer(DefaultBodyLimit::max(COMMAND_BYTES)),
         )
         .route("/media/{video}/{*file}", get(media))
+        .route("/download/{video}/{file}", get(download))
         .route("/photos/{channel}/{version}/{file}", get(photo))
         .route("/upload/{video}", head(upload_offset).patch(upload_piece))
         .leptos_routes_with_context(&state, pages, context.clone(), shell.clone())
@@ -225,6 +226,16 @@ async fn media(
     request: Request,
 ) -> Response {
     crate::media::serve(&state.site, visitor.caller, &video, &file, request).await
+}
+
+/// `GET /download/<video>/<file>`.
+async fn download(
+    State(state): State<AppState>,
+    Path((video, file)): Path<(String, String)>,
+    Extension(visitor): Extension<Visitor>,
+    headers: HeaderMap,
+) -> Response {
+    crate::download::serve(&state.site, visitor.caller, (&video, &file), &headers).await
 }
 
 /// `GET /photos/<channel>/<version>/<file>`.

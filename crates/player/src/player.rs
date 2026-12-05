@@ -154,7 +154,7 @@ pub fn VideoPlayer(
                 <p class="player-message" dir=page_dir role="alert">{tr("This video could not be loaded. Try again later.")}</p>
             </Show>
             <div class="player-scrim" aria-hidden="true"></div>
-            <Settings player page_dir/>
+            <Settings player video page_dir/>
             <Controls player glance=Glance { video, storyboard }/>
         </div>
     }

@@ -1,7 +1,9 @@
 //! The settings menu: the speed and the quality, each a list of choices behind one line of the
-//! main panel, as on youtube.com. Its text runs in the page's direction.
+//! main panel, as on youtube.com, and the renditions to download as one MP4 file each. Its text
+//! runs in the page's direction.
 
 use leptos::prelude::*;
+use youcraft_api::{VideoId, routes};
 use youcraft_i18n::page::{Language, tr};
 
 use crate::icons::{Glyph, Icon};
@@ -39,9 +41,9 @@ fn quality_label(player: Player) -> String {
     }
 }
 
-/// The settings menu of `player`, its text in `page_dir`.
+/// The settings menu of `player`, which plays `video`, its text in `page_dir`.
 #[component]
-pub fn Settings(player: Player, page_dir: &'static str) -> impl IntoView {
+pub fn Settings(player: Player, video: VideoId, page_dir: &'static str) -> impl IntoView {
     let open = move |menu: Menu| move |_| player.menu.set(Some(menu));
     let back = move |_| player.menu.set(Some(Menu::Main));
     view! {
@@ -61,6 +63,10 @@ pub fn Settings(player: Player, page_dir: &'static str) -> impl IntoView {
                                 <button class="menu-row" type="button" role="menuitem" on:click=open(Menu::Quality)>
                                     <span class="menu-label">{tr("Quality")}</span>
                                     <span class="menu-value">{move || quality_label(player)}</span>
+                                    <Glyph icon=Icon::Next/>
+                                </button>
+                                <button class="menu-row" type="button" role="menuitem" on:click=open(Menu::Download)>
+                                    <span class="menu-label">{tr("Download")}</span>
                                     <Glyph icon=Icon::Next/>
                                 </button>
                             </Show>
@@ -136,6 +142,31 @@ pub fn Settings(player: Player, page_dir: &'static str) -> impl IntoView {
                             }
                             .into_any()
                         }
+                        // the browser saves each as a file, which the server names after the video
+                        Some(Menu::Download) => view! {
+                            <button class="menu-row menu-title" type="button" on:click=back>
+                                <Glyph icon=Icon::Back/>
+                                <span class="menu-label">{tr("Download")}</span>
+                            </button>
+                            {player
+                                .renditions
+                                .get_untracked()
+                                .into_iter()
+                                .rev()
+                                .map(|lines| view! {
+                                    <a
+                                        class="menu-row"
+                                        role="menuitem"
+                                        href=routes::download(video, lines)
+                                        download=""
+                                        on:click=move |_| player.menu.set(None)
+                                    >
+                                        <span class="menu-label">{lines_label(lines)}</span>
+                                    </a>
+                                })
+                                .collect_view()}
+                        }
+                        .into_any(),
                     }}
                 </div>
             </div>

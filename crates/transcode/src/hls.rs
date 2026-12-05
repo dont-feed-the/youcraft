@@ -10,6 +10,8 @@
 use std::fmt::Write;
 use std::num::NonZeroU32;
 
+use youcraft_api::routes::media_files;
+
 use crate::Rendition;
 use crate::cmaf::Track;
 
@@ -100,8 +102,8 @@ pub fn stream(track: &Track, codec: &str, audio: Option<(&Track, &str)>) -> Stre
 }
 
 /// The master playlist: every rendition, lowest first, each in the media playlist
-/// [`crate::video_playlist`] names, at `frame_rate` (`num/den` frames per second), with the
-/// audio group of the media playlist `audio` when there is one.
+/// [`media_files::rendition_playlist`] names, at `frame_rate` (`num/den` frames per second), with
+/// the audio group of the media playlist `audio` when there is one.
 pub fn master(
     renditions: &[Rendition],
     frame_rate: (NonZeroU32, NonZeroU32),
@@ -131,7 +133,7 @@ pub fn master(
             rendition.width,
             rendition.height,
             rendition.codecs,
-            crate::video_playlist(rendition.label),
+            media_files::rendition_playlist(rendition.label),
         );
     }
     text

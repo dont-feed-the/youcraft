@@ -20,6 +20,14 @@ use youcraft_store::videos::Audience;
 use crate::http::error_response;
 use crate::site::{Caller, Site};
 
+/// How long caches keep a file of a video that `audience` may see, and which caches may.
+pub fn cache_control(audience: Audience) -> &'static str {
+    match audience {
+        Audience::Everyone => "public, max-age=31536000, immutable",
+        Audience::Managers => "private, max-age=3600",
+    }
+}
+
 /// Serve `file` of `video`'s media to `caller`, as `request` asks.
 pub async fn serve(
     site: &Site,
@@ -32,9 +40,8 @@ pub async fn serve(
         return error_response(&ApiError::NotFound);
     };
     let reader = caller.reader();
-    let cache = match site.db(move |store| store.audience(video, reader)).await {
-        Ok(Some(Audience::Everyone)) => "public, max-age=31536000, immutable",
-        Ok(Some(Audience::Managers)) => "private, max-age=3600",
+    let cache = match site.db(move |store| store.served(video, reader)).await {
+        Ok(Some(served)) => cache_control(served.audience),
         Ok(None) => return error_response(&ApiError::NotFound),
         Err(error) => return error_response(&error),
     };

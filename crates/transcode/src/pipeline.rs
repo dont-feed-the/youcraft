@@ -20,6 +20,7 @@ use filmcraft_h264enc::{Encoder, EncoderConfig, PacketFormat, Preset, RateContro
 use filmcraft_isobmff::{AvcConfig, SampleEntry, TrackConfig};
 use filmcraft_media::{FrameRequest, SharedSource};
 use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use youcraft_api::routes::media_files;
 use youcraft_api::skim;
 
 use crate::cmaf::{Track, TrackWriter};
@@ -283,7 +284,7 @@ pub fn video(
         let mut workers = Vec::new();
         for (&rung, threads) in plan.rungs.iter().zip(threads(&plan.rungs)) {
             let (sender, receiver) = sync_channel::<Arc<Rgba>>(QUEUE);
-            let path = output.join(crate::video_file(rung.label));
+            let path = output.join(media_files::rendition(rung.label));
             senders.push(sender);
             workers.push(scope.spawn(move || encode_rung(rung, timing, threads, &path, receiver)));
         }
