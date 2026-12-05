@@ -123,9 +123,11 @@ fn site(cargo: &Cargo, release: bool) -> Result<PathBuf, String> {
 
     let bound = pkg.join(format!("{BUNDLE}_bg.wasm"));
     if release {
+        // wasm-opt reads the features the compiler used from the module's `target_features`
+        // section and keeps to them; enabling more lets it write instructions and types (typed
+        // function references) that older engines, as Chrome before 119, refuse to compile.
         run(Command::new("wasm-opt")
             .arg("-Oz")
-            .arg("--all-features")
             .arg(&bound)
             .arg("-o")
             .arg(&bound))?;
