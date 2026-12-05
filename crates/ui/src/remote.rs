@@ -39,8 +39,10 @@ mod inside {
 
     use crate::tv::{Direction, Rect, nearest};
 
-    /// What can take the focus; those with a negative `tabindex` are left out afterwards.
-    const FOCUSABLE: &str = "a[href], button:not([disabled]), input:not([disabled]), \
+    /// What can take the focus; those with a negative `tabindex` are left out afterwards. A link
+    /// to another site is no stop: a TV's app has no way back from there.
+    const FOCUSABLE: &str = "a[href]:not([href^=\"http:\"]):not([href^=\"https:\"]):not([href^=\"//\"]), \
+                             button:not([disabled]), input:not([disabled]), \
                              select:not([disabled]), textarea:not([disabled]), [tabindex]";
     /// What keeps the focus within it while it is open.
     const CONFINING: &str = "[role=\"menu\"], [aria-modal=\"true\"]";

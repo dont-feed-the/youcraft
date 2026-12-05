@@ -2,6 +2,13 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.5
+
+### Fixed
+
+- In the TV layout, the focus no longer lands on links to other sites (the project's chat and
+  source code), from which a TV's app has no way back.
+
 ## 0.4.4
 
 ### Added
