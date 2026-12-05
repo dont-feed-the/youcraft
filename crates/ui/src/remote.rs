@@ -1,14 +1,13 @@
 //! The browser's side of the TV layout ([`crate::tv`]): the remote's keys, and where the focus
 //! goes.
 //!
-//! An arrow moves the focus to the nearest stop its way, and the page scrolls to put it in
-//! view: in the middle, or at the top for a stop as tall as the screen, as the player. Left and
-//! Right stay with a stop that keeps them (`data-stop="keeps-left-right"`: the player seeks with
-//! them) and with a text field that has text; an open menu or dialog keeps the focus within it.
-//! The arrows are taken before anything else hears them, so that nothing else acts on them too.
-//! Back closes what is open, else leaves full screen, else goes back, else, on the home page,
-//! leaves the app; it acts once every other handler of the key has had its turn, and a menu or a
-//! dialog that closed claims it.
+//! An arrow moves the focus to the nearest stop its way, and the page scrolls to put it in the
+//! middle of the screen. Left and Right stay with a stop that keeps them
+//! (`data-stop="keeps-left-right"`: the player seeks with them) and with a text field that has
+//! text; an open menu or dialog keeps the focus within it. The arrows are taken before anything
+//! else hears them, so that nothing else acts on them too. Back closes what is open, else leaves
+//! full screen, else goes back, else, on the home page, leaves the app; it acts once every other
+//! handler of the key has had its turn, and a menu or a dialog that closed claims it.
 //!
 //! After every change of page, once the page shows its stops, the focus goes to the `[data-stop]`
 //! linking to the page just left, as after going back, else to the page's first one.
@@ -242,24 +241,14 @@ mod inside {
             rect(&self.area)
         }
 
-        /// Focus it, and scroll it into view: at the top if it is about as tall as the screen,
-        /// else in the middle.
+        /// Focus it, and scroll it to the middle of the screen, which a stop as tall as the
+        /// screen, as the player, then fills.
         fn enter(&self) {
             let options = web_sys::FocusOptions::new();
             options.set_prevent_scroll(true);
             let _ = self.focus.focus_with_options(&options);
-            let height = web_sys::window()
-                .and_then(|window| window.inner_height().ok())
-                .and_then(|height| height.as_f64())
-                .unwrap_or(0.0);
-            let box_ = self.rect();
-            let block = if box_.bottom - box_.top >= 0.8 * height {
-                web_sys::ScrollLogicalPosition::Start
-            } else {
-                web_sys::ScrollLogicalPosition::Center
-            };
             let scroll = web_sys::ScrollIntoViewOptions::new();
-            scroll.set_block(block);
+            scroll.set_block(web_sys::ScrollLogicalPosition::Center);
             scroll.set_inline(web_sys::ScrollLogicalPosition::Nearest);
             self.area
                 .scroll_into_view_with_scroll_into_view_options(&scroll);

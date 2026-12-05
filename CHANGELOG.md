@@ -2,6 +2,19 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.6
+
+### Fixed
+
+- The site works again in browsers whose WebAssembly lacks typed function references: Chrome
+  and Edge before 119, Safari before 18, Firefox before 120, and Samsung's TVs. Their pages
+  showed but never answered, as the bundle was built for newer engines only.
+
+### Changed
+
+- The TV layout is drawn larger, as on a screen 1280 pixels wide, so it reads from across the
+  room, and the video being watched fills a 16:9 screen exactly.
+
 ## 0.4.5
 
 ### Fixed

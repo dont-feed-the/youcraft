@@ -1,7 +1,12 @@
-/* The TV layout (html[data-tv]): a screen across the room, driven by a remote's arrows. The focus
-   is drawn large, round a whole card; the masthead scrolls away with the page, and the watch page
-   opens in theatre mode with the video filling the screen. */
-[data-tv] { --theatre-height: 100vh; }
+/* The TV layout (html[data-tv]): a screen across the room, driven by a remote's arrows. The page
+   is drawn as on a screen 1280 pixels wide, scaled up to fill a wider one, so it reads from the
+   sofa; the focus is drawn large, round a whole card; the masthead scrolls away with the page,
+   and the watch page opens in theatre mode with the video as wide as the screen, which a 16:9
+   screen it then fills. Its size follows its width alone: engines scale lengths in vh under
+   zoom differently. */
+@media (min-width: 1500px) { [data-tv] { zoom: 1.2; } }
+@media (min-width: 1900px) { [data-tv] { zoom: 1.5; } }
+[data-tv] .watch.theatre .stage .player { aspect-ratio: 16 / 9; block-size: auto; }
 
 [data-tv] :focus { outline: var(--tv-focus-width) solid var(--focus); outline-offset: var(--tv-focus-offset); }
 [data-tv] [data-stop] :focus, [data-tv] .player:focus { outline: none; }
