@@ -2,6 +2,15 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.7
+
+### Added
+
+- `youcraft as <account> <command> [<json>]` runs any command, from the server's machine, as an
+  account would: with its role and the first channel it manages. `token.create` run so gives a
+  program that account's rights over HTTP, uploads included, until the account revokes the token
+  in its settings.
+
 ## 0.4.6
 
 ### Fixed

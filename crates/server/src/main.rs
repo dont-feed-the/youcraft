@@ -118,7 +118,7 @@ fn demo() -> Result<(), String> {
 }
 
 fn operate(name: &str, arguments: &[String]) -> Result<(), String> {
-    let (id, input) = cli::parse(name, arguments).map_err(|e| {
+    let operation = cli::parse(name, arguments).map_err(|e| {
         format!(
             "{e}\nor: {}\nor: youcraft serve | youcraft demo",
             client::USAGE
@@ -127,5 +127,5 @@ fn operate(name: &str, arguments: &[String]) -> Result<(), String> {
     let config = Config::from_env()?;
     let site = Site::open(&config)?;
     let runtime = tokio::runtime::Runtime::new().map_err(|e| format!("tokio: {e}"))?;
-    runtime.block_on(cli::run(&site, id, input))
+    runtime.block_on(cli::run(&site, operation))
 }

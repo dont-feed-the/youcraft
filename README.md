@@ -58,6 +58,7 @@ youcraft admin you@example.com           # an administrator, from their first si
 youcraft invite friend@example.com       # a creator, who may publish
 youcraft block <account>                 # or unblock; admin.accounts lists them
 youcraft run <command id> '<json>'       # any command, as the operator
+youcraft as <account> <command id> '<json>'  # any command, as that account
 ```
 
 To let every account publish without an invitation, set `YOUCRAFT_SIGNED_IN_ROLE=creator`, and

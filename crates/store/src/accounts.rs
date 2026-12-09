@@ -1,7 +1,7 @@
 //! Accounts, the people who sign in: creating them with their first channel, signing in with
 //! Google, who they are to themselves, preferences, roles, blocking.
 
-use rusqlite::{OptionalExtension, Row, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use youcraft_api::commands::account::{Me, Preferences, Theme};
 use youcraft_api::{AccountId, ChannelId, ChannelRole, Grant};
 
@@ -162,6 +162,12 @@ impl Store {
         let standing = standing_of(&transaction, account)?;
         transaction.commit()?;
         standing.ok_or_else(|| StoreError::Corrupt(format!("account {account} vanished")))
+    }
+
+    /// The standing of `account`, for the operator to act as it: its role, whether it is blocked,
+    /// and the first channel it manages; `None` if there is no such account.
+    pub fn standing(&self, account: AccountId) -> Result<Option<Standing>, StoreError> {
+        standing_of(&self.connection(), account)
     }
 
     /// The signed-in person `account`, acting as `channel`, as they see themselves at `now`.
@@ -338,11 +344,13 @@ pub(crate) fn raise_role(
     Ok(())
 }
 
+/// The standing of `account` with no credential behind it: the first channel it manages is the
+/// one it acts as.
 fn standing_of(
-    transaction: &Transaction<'_>,
+    connection: &Connection,
     account: AccountId,
 ) -> Result<Option<Standing>, StoreError> {
-    let row = transaction
+    let row = connection
         .query_row(
             &format!(
                 "SELECT {} FROM accounts a WHERE a.id = ?1",
