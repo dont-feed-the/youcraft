@@ -2,6 +2,14 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.8
+
+### Fixed
+
+- On iPhone and in Safari, a video that starts playing as its page opens shows its picture again:
+  it played its sound over a black picture until it was paused and played again. The player
+  asked the video to play before giving it anything to play; it now gives it its stream first.
+
 ## 0.4.7
 
 ### Added

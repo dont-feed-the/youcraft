@@ -81,6 +81,11 @@ pub struct Engine {
 
 impl Engine {
     /// Start streaming the renditions of the master playlist at `master` into `video`.
+    ///
+    /// The element gets its source at once, before anyone asks it to play: a media source, or
+    /// the playlist itself for a browser that plays it alone. Asked to play with no source, and
+    /// given one only once the playlists arrive, Safari plays the sound and leaves the picture
+    /// black until playback pauses and starts again.
     pub fn start(
         video: HtmlVideoElement,
         master: String,
@@ -95,8 +100,25 @@ impl Engine {
             report: Box::new(report),
             url: RefCell::new(None),
         });
+        let attached = match web::media_source() {
+            Some((source, managed)) => match web::attach(&shared.video, &source, managed) {
+                Ok(url) => {
+                    *shared.url.borrow_mut() = Some(url);
+                    Some((source, managed))
+                }
+                Err(problem) => {
+                    web::warn(&problem);
+                    (shared.report)(Report::Failed);
+                    return Engine { shared };
+                }
+            },
+            None => {
+                play_natively(&shared, &master);
+                None
+            }
+        };
         let running = Rc::clone(&shared);
-        wasm_bindgen_futures::spawn_local(async move { stream(&running, &master).await });
+        wasm_bindgen_futures::spawn_local(async move { stream(&running, &master, attached).await });
         Engine { shared }
     }
 
@@ -118,8 +140,10 @@ impl Engine {
     }
 }
 
-async fn stream(shared: &Shared, master_uri: &str) {
-    match open(shared, master_uri).await {
+/// Fill the media source `attached` to the element (with whether it is a managed one) from the
+/// playlists at `master_uri`; with none, only tell how long a frame lasts.
+async fn stream(shared: &Shared, master_uri: &str, attached: Option<(MediaSource, bool)>) {
+    match open(shared, master_uri, attached).await {
         Ok(Some(feeder)) => feeder.run().await,
         Ok(None) => {}
         Err(problem) => {
@@ -153,16 +177,19 @@ fn as_text(value: &JsValue) -> JsResult<String> {
     value.as_string().ok_or_else(|| error("not text"))
 }
 
-/// Read the playlists and open a media source for them: the feeder that will fill it, or `None`
-/// when the browser plays the video by itself, or cannot.
-async fn open<'a>(shared: &'a Shared, master_uri: &str) -> JsResult<Option<Feeder<'a>>> {
+/// Read the playlists for the media source `attached` to the element: the feeder that will fill
+/// it, or `None` when the browser plays the video by itself, or cannot.
+async fn open<'a>(
+    shared: &'a Shared,
+    master_uri: &str,
+    attached: Option<(MediaSource, bool)>,
+) -> JsResult<Option<Feeder<'a>>> {
     let text_of_master = as_text(&text(master_uri.to_owned()).await?)?;
     let master = playlist::parse_master(&text_of_master, master_uri).map_err(error)?;
     if let Some(frame) = master.variants.first().and_then(|variant| variant.frame) {
         (shared.report)(Report::Frame(frame));
     }
-    let Some((source, managed)) = web::media_source() else {
-        play_natively(shared, master_uri);
+    let Some((source, managed)) = attached else {
         return Ok(None);
     };
     let separate = master.audio.is_some();
@@ -194,9 +221,7 @@ async fn open<'a>(shared: &'a Shared, master_uri: &str) -> JsResult<Option<Feede
     (shared.report)(Report::Renditions(
         variants.iter().map(Variant::lines).collect(),
     ));
-    // The media source opens while the playlists download.
-    let url = web::attach(&shared.video, &source, managed)?;
-    *shared.url.borrow_mut() = Some(url);
+    // The media source, attached from the start, opens while the playlists download.
     let mut uris: Vec<String> = variants.iter().map(|variant| variant.uri.clone()).collect();
     uris.extend(master.audio.iter().cloned());
     let texts = web::all(uris.iter().cloned().map(text).collect()).await?;
@@ -246,7 +271,12 @@ async fn open<'a>(shared: &'a Shared, master_uri: &str) -> JsResult<Option<Feede
     }))
 }
 
+/// Hand the playlist at `master_uri` to the browser to play by itself, in place of any media
+/// source, or say that nothing here plays it.
 fn play_natively(shared: &Shared, master_uri: &str) {
+    if let Some(url) = shared.url.borrow_mut().take() {
+        let _ = web_sys::Url::revoke_object_url(&url);
+    }
     if web::plays_hls(&shared.video) {
         (shared.report)(Report::Renditions(Vec::new()));
         shared.video.set_src(master_uri);
