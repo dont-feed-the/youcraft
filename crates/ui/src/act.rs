@@ -1,11 +1,13 @@
 //! Running commands from a page in the browser: [`ask`] quietly, as a page following a video's
 //! progress does; [`act`] for what the person asked for, taking a signed-out person to sign in
 //! first, then back to the page they were on, and saying every other failure in the page's live
-//! region ([`crate::notice`]); and [`Optimistic`], to show an action's outcome in advance and
-//! settle on what the site answers.
+//! region ([`crate::notice`]); [`act_then_reload`] for what changes everything the page shows;
+//! and [`Optimistic`], to show an action's outcome in advance and settle on what the site answers.
 //!
 //! An answer reaches the component that asked only while it is shown: a person may leave the page
-//! before the site answers, and the component's signals and callbacks are gone by then.
+//! before the site answers, and the component's signals and callbacks are gone by then. Drawing
+//! the page again needs no component, so it follows its answer whatever asked: often a menu,
+//! which the click that asked closed.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,6 +33,11 @@ impl StillShown {
         StillShown(shown)
     }
 
+    /// For the whole page, which outlives every component: for good.
+    fn always() -> StillShown {
+        StillShown(Arc::new(AtomicBool::new(true)))
+    }
+
     /// Whether it is.
     fn holds(&self) -> bool {
         self.0.load(Ordering::Relaxed)
@@ -39,7 +46,31 @@ impl StillShown {
 
 /// Run `C` on `input`, then `done` with its answer if the component that asked is still shown.
 pub fn ask<C: Command>(input: C::Input, done: impl FnOnce(Result<C::Output, ApiError>) + 'static) {
-    let shown = StillShown::here();
+    answer::<C>(StillShown::here(), input, done);
+}
+
+/// [`ask`] what the person asked for: a caller who has to sign in first is sent to sign in, any
+/// other failure is said, and `done` hears the error too, to undo what it showed in advance.
+pub fn act<C: Command>(input: C::Input, done: impl FnOnce(Result<C::Output, ApiError>) + 'static) {
+    reported::<C>(StillShown::here(), input, done);
+}
+
+/// [`act`] for what changes everything the page shows, as acting as another channel: once the
+/// site has done it, the page is drawn again, though the component that asked is gone by then.
+pub fn act_then_reload<C: Command>(input: C::Input) {
+    reported::<C>(StillShown::always(), input, |answer| {
+        if answer.is_ok() {
+            browser::reload();
+        }
+    });
+}
+
+/// Run `C` on `input`, then `done` with its answer while `shown` holds.
+fn answer<C: Command>(
+    shown: StillShown,
+    input: C::Input,
+    done: impl FnOnce(Result<C::Output, ApiError>) + 'static,
+) {
     leptos::task::spawn_local(async move {
         let answer = call::<C>(input).await;
         if shown.holds() {
@@ -48,11 +79,14 @@ pub fn ask<C: Command>(input: C::Input, done: impl FnOnce(Result<C::Output, ApiE
     });
 }
 
-/// [`ask`] what the person asked for: a caller who has to sign in first is sent to sign in, any
-/// other failure is said, and `done` hears the error too, to undo what it showed in advance.
-pub fn act<C: Command>(input: C::Input, done: impl FnOnce(Result<C::Output, ApiError>) + 'static) {
+/// [`answer`] what the person asked for, as [`act`] says.
+fn reported<C: Command>(
+    shown: StillShown,
+    input: C::Input,
+    done: impl FnOnce(Result<C::Output, ApiError>) + 'static,
+) {
     let notices = use_context::<Notices>();
-    ask::<C>(input, move |answer| {
+    answer::<C>(shown, input, move |answer| {
         match &answer {
             Err(ApiError::SignInRequired) => browser::go(&routes::sign_in(&browser::here())),
             Err(error) => {
@@ -205,6 +239,15 @@ mod tests {
             StillShown::here().holds(),
             "outside any component, for good"
         );
+    }
+
+    #[test]
+    fn the_whole_page_outlives_the_component_that_asked() {
+        // The account menu asks to act as another channel, and the click closes it.
+        let menu = Owner::new();
+        let page = menu.with(StillShown::always);
+        menu.cleanup();
+        assert!(page.holds(), "the page is drawn again as that channel");
     }
 
     #[test]

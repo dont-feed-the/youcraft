@@ -2,6 +2,14 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.4.9
+
+### Fixed
+
+- Choosing a channel under Switch channel, in the account menu, shows the site as that channel at
+  once. The site acted as it already, but the page stayed as it was until it was refreshed: the
+  menu closed on the click, and the answer that draws the page again went with it.
+
 ## 0.4.8
 
 ### Fixed

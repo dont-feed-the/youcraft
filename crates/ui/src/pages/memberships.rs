@@ -9,7 +9,7 @@ use youcraft_api::commands::member::{self, Offer};
 use youcraft_api::commands::site::Nothing;
 use youcraft_api::{ChannelId, ChannelRole, routes};
 
-use crate::act::act;
+use crate::act::{act, act_then_reload};
 use crate::browser;
 use crate::call::call;
 use crate::components::avatar::{Face, Size};
@@ -70,12 +70,7 @@ fn ChannelRow(
     let leave = move |_| {
         #[cfg(feature = "hydrate")]
         if crate::transfer::confirm(tr("Leave this channel?")) {
-            let seat = member::Seat { channel, account };
-            act::<member::Remove>(seat, |answer| {
-                if answer.is_ok() {
-                    browser::reload();
-                }
-            });
+            act_then_reload::<member::Remove>(member::Seat { channel, account });
         }
         #[cfg(not(feature = "hydrate"))]
         let _ = (channel, account);
@@ -104,11 +99,7 @@ fn ChannelRow(
 
 /// Act as `channel` from now on, then draw the page again as it.
 pub fn act_as(channel: ChannelId) {
-    act::<account::ActAs>(Acting { channel }, |answer| {
-        if answer.is_ok() {
-            browser::reload();
-        }
-    });
+    act_then_reload::<account::ActAs>(Acting { channel });
 }
 
 /// The invitations that wait for the person's answer; nothing when none does.
@@ -140,13 +131,7 @@ pub fn InvitationsSection() -> impl IntoView {
 #[component]
 fn OfferRow(offer: Offer, version: RwSignal<u32>) -> impl IntoView {
     let channel = offer.channel.id;
-    let accept = move |_| {
-        act::<member::Accept>(Which { channel }, |answer| {
-            if answer.is_ok() {
-                browser::reload();
-            }
-        });
-    };
+    let accept = move |_| act_then_reload::<member::Accept>(Which { channel });
     let decline = move |_| {
         act::<member::Decline>(Which { channel }, move |_| version.update(|v| *v += 1));
     };
