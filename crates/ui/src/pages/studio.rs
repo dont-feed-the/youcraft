@@ -386,7 +386,7 @@ fn Row(video: Memo<Option<StudioVideo>>, pages: Pages<StudioVideo>) -> impl Into
                     </button>
                 </div>
             </div>
-            <span role="cell">{move || shown(|v| visibility_name(v.visibility).to_owned())}</span>
+            <span role="cell">{move || shown(|v| visibility_name(v.card.visibility).to_owned())}</span>
             <span role="cell">{date}</span>
             <span role="cell">{move || shown(|v| count(v.card.views, "{n} view", "{n} views"))}</span>
         </div>
@@ -491,7 +491,7 @@ fn Editor(video: StudioVideo, pages: Pages<StudioVideo>) -> impl IntoView {
     let id = video.card.id;
     let title = RwSignal::new(video.card.title.clone());
     let description = RwSignal::new(video.description.clone());
-    let visibility = RwSignal::new(video.visibility);
+    let visibility = RwSignal::new(video.card.visibility);
     let comments = RwSignal::new(video.comments_enabled);
     let saving = RwSignal::new(false);
     let thumbnail = (video.processing == Processing::Ready).then(|| video.card.clone());

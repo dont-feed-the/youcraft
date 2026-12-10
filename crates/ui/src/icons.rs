@@ -25,6 +25,8 @@ pub enum Icon {
     History,
     /// Lines and a triangle: playlists.
     Playlists,
+    /// A frame around a triangle: the videos of one's channel.
+    Videos,
     /// A clock: watch later.
     WatchLater,
     /// A raised thumb: liked.
@@ -75,6 +77,8 @@ pub enum Icon {
     Plus,
     /// A padlock: private.
     Lock,
+    /// Two links of a chain: unlisted, open to whoever has the link.
+    Link,
     /// A speech bubble: a conversation.
     Chat,
     /// Angle brackets around a slash: source code.
@@ -115,6 +119,7 @@ impl Icon {
             Icon::You => &["M4 4h11l5 5v11H4z", "M15 4v5h5", "M10 11v6l5-3z"],
             Icon::History => &["M4.5 12a7.5 7.5 0 1 0 2.2-5.3", "M4 4v4h4", "M12 8v4.5l3 2"],
             Icon::Playlists => &["M3 6h13", "M3 11h13", "M3 16h8", "M15 14v6l5-3z"],
+            Icon::Videos => &["M3 5h18v14H3z", "M10 9v6l5-3z"],
             Icon::WatchLater => &["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M12 7v5l3.5 2"],
             Icon::Like => &[
                 "M7 10v10H3V10z",
@@ -195,6 +200,11 @@ impl Icon {
             Icon::Expand => &["M6 9l6 6 6-6"],
             Icon::Plus => &["M12 5v14", "M5 12h14"],
             Icon::Lock => &["M6 11h12v9H6z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3"],
+            Icon::Link => &[
+                "M10 8H7a4 4 0 0 0 0 8h3",
+                "M14 8h3a4 4 0 0 1 0 8h-3",
+                "M8 12h8",
+            ],
             Icon::Chat => &["M4 5h16v11H9l-5 4z", "M8 9h8", "M8 12h5"],
             Icon::Code => &["M8 7l-5 5 5 5", "M16 7l5 5-5 5", "M14 4l-4 16"],
         }

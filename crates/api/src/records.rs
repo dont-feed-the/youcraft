@@ -40,6 +40,8 @@ pub struct VideoCard {
     /// addresses; `None` while it shows a frame of itself.
     #[serde(default)]
     pub thumbnail: Option<String>,
+    /// Who may see it, which its card says unless it is public.
+    pub visibility: Visibility,
 }
 
 impl VideoCard {
@@ -247,8 +249,6 @@ pub struct StudioVideo {
     pub card: VideoCard,
     /// Its description.
     pub description: String,
-    /// Who may see it.
-    pub visibility: Visibility,
     /// Whether it plays yet.
     pub processing: Processing,
     /// Whether people may comment on it.

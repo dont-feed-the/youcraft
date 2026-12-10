@@ -1,6 +1,7 @@
-//! The guide: the places of the site, and the channels the person subscribes to, down the side
-//! on wide screens, above a footer with the project's places; a narrow column of icons below
-//! 1313px; a tab bar along the bottom on phones.
+//! The guide: the places of the site (the studio's list of their videos for those who run a
+//! channel), and the channels the person subscribes to, down the side on wide screens, above a
+//! footer with the project's places; a narrow column of icons below 1313px; a tab bar along the
+//! bottom on phones.
 
 use leptos::prelude::*;
 use youcraft_api::commands::channel::Subscriptions;
@@ -38,6 +39,7 @@ pub fn Guide() -> impl IntoView {
                 <Entry href=routes::PLAYLISTS.to_owned() icon=Icon::You label=tr("You")/>
                 <Entry href=routes::HISTORY.to_owned() icon=Icon::History label=tr("History")/>
                 <Entry href=routes::PLAYLISTS.to_owned() icon=Icon::Playlists label=tr("Playlists")/>
+                <YourVideos/>
                 <Entry href=routes::playlist(List::WatchLater) icon=Icon::WatchLater label=tr("Watch later")/>
                 <Entry href=routes::playlist(List::Liked) icon=Icon::Like label=tr("Liked videos")/>
             </div>
@@ -48,6 +50,26 @@ pub fn Guide() -> impl IntoView {
                 }).into_iter().collect_view()}
             </footer>
         </nav>
+    }
+}
+
+/// The way to the videos of the channel the signed-in person acts as, all of them, in the studio;
+/// nothing for a person who runs no channel.
+#[component]
+fn YourVideos() -> impl IntoView {
+    let me = SignedIn::resource();
+    view! {
+        <Suspense fallback=|| ()>
+            {move || Suspend::new(async move {
+                let runs = match me {
+                    Some(me) => me.await.is_some_and(|me| !me.channels.is_empty()),
+                    None => false,
+                };
+                runs.then(|| view! {
+                    <Entry href=routes::STUDIO.to_owned() icon=Icon::Videos label=tr("Your videos")/>
+                })
+            })}
+        </Suspense>
     }
 }
 

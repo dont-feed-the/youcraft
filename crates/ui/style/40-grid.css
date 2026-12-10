@@ -22,6 +22,8 @@
 .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: var(--text-md); font-weight: 500; line-height: var(--line-title); }
 
 .channel-name, .byline { color: var(--text-2); font-size: var(--text-sm); }
+.visibility-mark { display: inline-flex; align-items: center; gap: var(--space-1); vertical-align: top; }
+.visibility-mark .glyph { inline-size: var(--icon-small); block-size: var(--icon-small); }
 .channel-name:hover { color: var(--text); }
 
 @media (max-width: 656px) {

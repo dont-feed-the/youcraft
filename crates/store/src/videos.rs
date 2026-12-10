@@ -110,10 +110,10 @@ pub struct Listed {
 
 /// The columns [`card`] reads, from `videos` as `v` joined with its `channels` as `c`.
 pub(crate) const CARD_COLUMNS: &str = "v.id, v.title, v.duration_ticks, v.timescale, v.view_count, \
-    COALESCE(v.published_at, v.created_at), v.thumbnail, c.id, c.handle, c.name, c.photo";
+    COALESCE(v.published_at, v.created_at), v.thumbnail, v.visibility, c.id, c.handle, c.name, c.photo";
 
 /// How many columns [`CARD_COLUMNS`] names; a query's own come after them.
-pub(crate) const CARD_WIDTH: usize = 7 + crate::channels::CARD_WIDTH;
+pub(crate) const CARD_WIDTH: usize = 8 + crate::channels::CARD_WIDTH;
 
 /// The [`VideoCard`] of a row that starts with [`CARD_COLUMNS`].
 pub(crate) fn card(row: &Row<'_>) -> rusqlite::Result<VideoCard> {
@@ -127,7 +127,8 @@ pub(crate) fn card(row: &Row<'_>) -> rusqlite::Result<VideoCard> {
         views: count(row.get(4)?),
         published_at: row.get(5)?,
         thumbnail: row.get(6)?,
-        channel: channel_card(row, 7)?,
+        visibility: row.get::<_, Named<Visibility>>(7)?.0,
+        channel: channel_card(row, 8)?,
     })
 }
 
@@ -285,7 +286,28 @@ mod tests {
         assert!(page.owned && page.playable && page.comments_enabled);
         assert!(!store.video_page(PRIVATE, ADMIN).unwrap().unwrap().owned);
         assert!(!seen(VideoId::from_bits(14), ada()));
+    }
 
+    #[test]
+    fn a_card_says_who_may_see_its_video() {
+        let store = with_videos();
+        let visibility = |video| {
+            store
+                .video_page(video, ada())
+                .unwrap()
+                .unwrap()
+                .card
+                .visibility
+        };
+        assert_eq!(visibility(PUBLIC), Visibility::Public);
+        assert_eq!(visibility(UNLISTED), Visibility::Unlisted);
+        assert_eq!(visibility(PRIVATE), Visibility::Private);
+    }
+
+    #[test]
+    fn a_video_that_does_not_play_yet_shows_only_to_whoever_manages_it() {
+        let store = with_videos();
+        let seen = |video, reader| store.video_page(video, reader).unwrap().is_some();
         let uploading = VideoId::from_bits(20);
         store
             .create_upload(

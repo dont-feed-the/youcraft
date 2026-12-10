@@ -1,15 +1,15 @@
 //! The cards of videos and lists: a thumbnail and its badge, then a title, a channel, views and
-//! age, in a grid, a narrow column or a wide list.
+//! age, after the mark of a video not everyone sees, in a grid, a narrow column or a wide list.
 
 use leptos::prelude::*;
 use youcraft_api::commands::playlist::PlaylistCard;
-use youcraft_api::records::VideoCard;
+use youcraft_api::records::{VideoCard, Visibility};
 use youcraft_api::routes;
 
 use crate::components::avatar::{Face, Size};
 use crate::components::save::list_name;
 use crate::components::thumbnail::VideoThumbnail;
-use crate::components::visibility::visibility_name;
+use crate::components::visibility::{VisibilityMark, visibility_name};
 use crate::icons::{Glyph, Icon};
 use crate::lang::{Language, RenderTime, compact_count, tr};
 
@@ -22,6 +22,19 @@ fn byline(card: &VideoCard) -> String {
         RenderTime::current(),
     );
     format!("{views} • {age}")
+}
+
+/// The line under a card's title: "🔒 Private • 1,234 views • 3 days ago", the mark only for a
+/// video that is not public.
+#[component]
+fn Byline(card: VideoCard) -> impl IntoView {
+    let marked = card.visibility != Visibility::Public;
+    view! {
+        <p class="byline">
+            {marked.then(|| view! { <VisibilityMark visibility=card.visibility/>" • " })}
+            {byline(&card)}
+        </p>
+    }
 }
 
 /// A card in a grid, as on the home page.
@@ -37,7 +50,7 @@ pub fn GridCard(card: VideoCard) -> impl IntoView {
                 <div class="meta">
                     <h3 class="title" dir="auto"><a href=watch>{card.title.clone()}</a></h3>
                     <a class="channel-name" href=channel>{card.channel.name.clone()}</a>
-                    <p class="byline">{byline(&card)}</p>
+                    <Byline card=card.clone()/>
                 </div>
             </div>
         </article>
@@ -54,7 +67,7 @@ pub fn CompactCard(card: VideoCard) -> impl IntoView {
             <div class="meta">
                 <h3 class="title" dir="auto"><a href=watch>{card.title.clone()}</a></h3>
                 <a class="channel-name" href=routes::channel(&card.channel.handle)>{card.channel.name.clone()}</a>
-                <p class="byline">{byline(&card)}</p>
+                <Byline card=card.clone()/>
             </div>
         </article>
     }
@@ -71,7 +84,7 @@ pub fn RowCard(card: VideoCard, #[prop(optional)] children: Option<Children>) ->
             <VideoThumbnail card=card.clone() width=336 sizes="(max-width: 656px) 160px, 360px"/>
             <div class="meta">
                 <h3 class="title" dir="auto"><a href=watch>{card.title.clone()}</a></h3>
-                <p class="byline">{byline(&card)}</p>
+                <Byline card=card.clone()/>
                 <a class="channel-name" href=channel>{card.channel.name.clone()}</a>
             </div>
             {children.map(|children| view! { <div class="row-card-end">{children()}</div> })}

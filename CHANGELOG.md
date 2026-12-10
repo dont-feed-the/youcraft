@@ -2,6 +2,22 @@
 
 All notable user-visible changes to YouCraft are documented here.
 
+## 0.5.0
+
+### Added
+
+- A private video says so wherever it shows, to whoever may see it: a padlock and "Private"
+  under its title on the watch page, and at the start of the line under its title on its card,
+  in playlists, Liked videos, Watch later and the history. An unlisted video shows a link and
+  "Unlisted" the same way. Feeds, search and channel pages list public videos only, as before.
+- The guide has a "Your videos" entry, for whoever runs a channel: it opens the studio's list of
+  all the channel's videos, private ones included.
+
+### Changed
+
+- A video's card in every answer of the API holds its `visibility`; `studio.videos`,
+  `studio.video` and `video.update` hold it there instead of beside the card.
+
 ## 0.4.9
 
 ### Fixed

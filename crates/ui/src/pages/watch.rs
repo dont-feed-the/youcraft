@@ -1,6 +1,7 @@
-//! The watch page: the video, its title, channel, actions and description, and what to watch
-//! next beside it (below it on narrow screens). In theatre mode the video spans the page's width
-//! and the rest moves under it, as on youtube.com; the TV layout starts in it.
+//! The watch page: the video, its title (marked when not everyone may see it), channel, actions
+//! and description, and what to watch next beside it (below it on narrow screens). In theatre
+//! mode the video spans the page's width and the rest moves under it, as on youtube.com; the TV
+//! layout starts in it.
 
 use leptos::prelude::*;
 use leptos_meta::Title;
@@ -16,6 +17,7 @@ use crate::call::call;
 use crate::components::card::CompactCard;
 use crate::components::comments::CommentSection;
 use crate::components::video_actions::OwnerRow;
+use crate::components::visibility::VisibilityMark;
 use crate::lang::{Language, RenderTime, compact_count, tr};
 use crate::pages::not_found::Trouble;
 use crate::tv::Tv;
@@ -113,6 +115,7 @@ fn Primary(page: VideoPage) -> impl IntoView {
         <Title text=titled(&card.title)/>
         <div class="primary">
             <h1 class="watch-title" dir="auto">{card.title.clone()}</h1>
+            <VisibilityMark visibility=card.visibility/>
             <OwnerRow page=page.clone()/>
             <section class="description">
                 <p class="description-meta">{format!("{views}  {age}")}</p>
